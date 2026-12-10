@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VELORA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b100e;color:#f3f6f4;font:16px system-ui,sans-serif}main{max-width:480px;margin:auto;padding:20px;display:grid;gap:16px}header{text-align:center;letter-spacing:8px;font-size:26px}small{display:block;font-size:10px;letter-spacing:3px;color:#a3e5bd;margin-top:8px}.view{position:relative;overflow:hidden;border-radius:24px;background:#18201c;aspect-ratio:3/4;border:1px solid #34483c}video{width:100%;height:100%;object-fit:cover}.grid{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,transparent 33%,#ffffff55 33%,#ffffff55 33.3%,transparent 33.3%,transparent 66%,#ffffff55 66%,#ffffff55 66.3%,transparent 66.3%),linear-gradient(to bottom,transparent 33%,#ffffff55 33%,#ffffff55 33.3%,transparent 33.3%,transparent 66%,#ffffff55 66%,#ffffff55 66.3%,transparent 66.3%)}#hint{position:absolute;top:12px;left:12px;right:12px;background:#0009;padding:12px;text-align:center;border-radius:16px;font-size:14px}button{font:inherit;color:inherit;background:#202a24;border:1px solid #35483c;border-radius:20px;padding:12px;cursor:pointer}#start{background:#a3e5bd;color:#102018;font-weight:600}.controls{display:flex;justify-content:space-around;align-items:center}.shutter{width:74px;height:74px;background:white;border:5px double #18201c;border-radius:50%;outline:2px solid white}footer{text-align:center;color:#829388;font-size:11px}#photo{max-width:100%;border-radius:16px}a{color:#a3e5bd;text-align:center} [hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<header>VELORA<small>EVERY FRAME, A MASTERPIECE</small></header>
+<div class="view"><video id="video" autoplay muted playsinline></video><div id="grid" class="grid"></div><div id="hint">Включите камеру</div></div>
+<button id="start">Включить камеру</button>
+<div class="controls"><button id="toggle">Сетка</button><button id="shot" class="shutter" aria-label="Сделать фото"></button><button id="flip">Камера ↻</button></div>
+<img id="photo" alt="Последний снимок" hidden><a id="save" hidden>Сохранить фотографию</a>
+<footer>VELORA / 0.1 — прототип камеры</footer>
+</main><canvas id="canvas" hidden></canvas>
+<script>
+const $=id=>document.getElementById(id);let stream=null,facing='environment',url=null;
+async function start(){try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Для камеры нужен HTTPS или localhost');if(stream)stream.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:false});$('video').srcObject=stream;await $('video').play();$('start').hidden=true;$('hint').textContent='Камера готова';}catch(e){$('start').hidden=false;$('hint').textContent='Камера: '+e.message;}}
+$('start').onclick=start;$('flip').onclick=()=>{facing=facing==='environment'?'user':'environment';start()};$('toggle').onclick=()=>{$('grid').hidden=!$('grid').hidden};
+$('shot').onclick=()=>{const v=$('video'),c=$('canvas');if(!v.videoWidth){$('hint').textContent='Сначала включите камеру';return}c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>{if(!b)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('photo').src=url;$('photo').hidden=false;$('save').href=url;$('save').download='VELORA-'+Date.now()+'.jpg';$('save').hidden=false;$('hint').textContent='Снимок готов';},'image/jpeg',0.98)};
+setInterval(()=>{const v=$('video');if(!stream||!v.videoWidth||v.paused)return;const c=document.createElement('canvas');c.width=48;c.height=36;const x=c.getContext('2d');x.drawImage(v,0,0,48,36);const d=x.getImageData(0,0,48,36).data;let l=0;for(let i=0;i<d.length;i+=4)l+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];l/=d.length/4;$('hint').textContent=l<55?'Мало света — найдите источник освещения':l>215?'Слишком ярко — попробуйте другой ракурс':'Освещение достаточное';},1500);
+</script>
+</body>
+</html>
